@@ -1,0 +1,202 @@
+#include <Keypad.h>
+#include <LiquidCrystal.h>
+
+// Calculator variables
+float firstNumber = 0;
+float secondNumber = 0;
+float answer = 0;
+
+char operation = ' ';
+
+bool enteringSecond = false;
+bool solved = false;
+bool decimalEntered = false;
+
+float decimalPlace = 0.1;
+
+// Keypad setup
+const byte ROWS = 4;
+const byte COLS = 4;
+
+char hexaKeys[ROWS][COLS] = {
+  {'1','2','3','+'},
+  {'4','5','6','-'},
+  {'7','8','9','x'},
+  {'.','0','=','/'}
+};
+
+byte rowPins[ROWS] = {A0, A1, A2, A3};
+byte colPins[COLS] = {A4, A5, 6, 7};
+
+Keypad customKeypad = Keypad(
+  makeKeymap(hexaKeys),
+  rowPins,
+  colPins,
+  ROWS,
+  COLS
+);
+
+// LCD setup
+LiquidCrystal lcd(12, 11, 5, 4, 3, 2);
+
+void setup() {
+  lcd.begin(16, 2);
+}
+
+void loop() {
+
+  char key = customKeypad.getKey();
+
+  if (!key) {
+    return;
+  }
+
+  // Start a new calculation after a result
+  if (solved) {
+    if (key >= '0' && key <= '9') {
+      resetCalculator();
+    } else {
+      return;
+    }
+  }
+
+  // Number keys
+  if (key >= '0' && key <= '9') {
+
+    int digit = key - '0';
+
+    if (!enteringSecond) {
+
+      if (decimalEntered) {
+        firstNumber += digit * decimalPlace;
+        decimalPlace *= 0.1;
+      } else {
+        firstNumber = firstNumber * 10 + digit;
+      }
+
+    } else {
+
+      if (decimalEntered) {
+        secondNumber += digit * decimalPlace;
+        decimalPlace *= 0.1;
+      } else {
+        secondNumber = secondNumber * 10 + digit;
+      }
+
+    }
+
+    displayCalculation();
+  }
+
+  // Decimal point
+  else if (key == '.') {
+
+    if (!decimalEntered) {
+      decimalEntered = true;
+      decimalPlace = 0.1;
+      displayCalculation();
+    }
+
+  }
+
+  // Mathematical operators
+  else if (key == '+' || key == '-' ||
+           key == 'x' || key == '/') {
+
+    if (!enteringSecond) {
+      operation = key;
+      enteringSecond = true;
+
+      decimalEntered = false;
+      decimalPlace = 0.1;
+
+      displayCalculation();
+    }
+
+  }
+
+  // Calculate the answer
+  else if (key == '=') {
+
+    if (enteringSecond) {
+      calculate();
+    }
+
+  }
+
+}
+
+// Display the current calculation
+void displayCalculation() {
+
+  lcd.clear();
+
+  lcd.setCursor(0, 0);
+  lcd.print(firstNumber, 2);
+
+  if (operation != ' ') {
+    lcd.print(" ");
+    lcd.print(operation);
+    lcd.print(" ");
+
+    lcd.print(secondNumber, 2);
+  }
+
+}
+
+// Calculate the answer
+void calculate() {
+
+  lcd.clear();
+
+  if (operation == '+') {
+    answer = firstNumber + secondNumber;
+  }
+
+  else if (operation == '-') {
+    answer = firstNumber - secondNumber;
+  }
+
+  else if (operation == 'x') {
+    answer = firstNumber * secondNumber;
+  }
+
+  else if (operation == '/') {
+
+    if (secondNumber == 0) {
+      lcd.print("Cannot divide");
+      lcd.setCursor(0, 1);
+      lcd.print("by zero!");
+      solved = true;
+      return;
+    }
+
+    answer = firstNumber / secondNumber;
+  }
+
+  lcd.setCursor(0, 0);
+  lcd.print("Answer:");
+
+  lcd.setCursor(0, 1);
+  lcd.print(answer, 4);
+
+  solved = true;
+}
+
+// Reset calculator
+void resetCalculator() {
+
+  firstNumber = 0;
+  secondNumber = 0;
+  answer = 0;
+
+  operation = ' ';
+
+  enteringSecond = false;
+  solved = false;
+  decimalEntered = false;
+
+  decimalPlace = 0.1;
+
+  lcd.clear();
+}
